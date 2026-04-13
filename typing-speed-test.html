@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TypeRush — Typing Speed Test</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       DESIGN TOKENS
+       ============================================================ */
+    :root {
+      --bg:         #0d0f14;
+      --surface:    #13161e;
+      --surface-2:  #1c2030;
+      --border:     #252a38;
+      --text:       #c9d1e0;
+      --muted:      #4a5268;
+      --accent:     #00e5a0;
+      --accent-dim: rgba(0,229,160,.12);
+      --correct:    #00e5a0;
+      --wrong:      #ff4d6d;
+      --wrong-bg:   rgba(255,77,109,.18);
+      --warn:       #fbbf24;
+      --font-mono:  'JetBrains Mono', monospace;
+      --font-ui:    'Syne', sans-serif;
+      --radius:     12px;
+      --transition: .25s cubic-bezier(.4,0,.2,1);
+    }
+    [data-theme="light"] {
+      --bg:         #f0f2f7;
+      --surface:    #ffffff;
+      --surface-2:  #e8ecf5;
+      --border:     #d0d5e8;
+      --text:       #1a1f35;
+      --muted:      #8890ab;
+      --accent:     #0066ff;
+      --accent-dim: rgba(0,102,255,.10);
+      --correct:    #0a9055;
+      --wrong:      #d93756;
+      --wrong-bg:   rgba(217,55,86,.12);
+      --warn:       #d97706;
+    }
+
+    /* ============================================================
+       RESET & BASE
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-mono);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* ============================================================
+       LAYOUT
+       ============================================================ */
+    .wrapper {
+      width: 100%;
+      max-width: 860px;
+      padding: 24px 20px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ============================================================
+       HEADER
+       ============================================================ */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+    }
+    .logo {
+      font-family: var(--font-ui);
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -.04em;
+    }
+    .logo span { color: var(--accent); }
+    .header-controls { display: flex; gap: 10px; }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: grid; place-items: center;
+      font-size: 1.1rem;
+      transition: color var(--transition), border-color var(--transition),
+                  background var(--transition), transform .12s;
+    }
+    .icon-btn:hover { color: var(--accent); border-color: var(--accent); transform: scale(1.07); }
+    .icon-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+
+    /* ============================================================
+       HIGH SCORE BAR
+       ============================================================ */
+    .highscore-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+    .highscore-bar strong { color: var(--warn); }
+    .hs-acc { margin-left: auto; }
+    .hs-acc strong { color: var(--correct); }
+
+    /* ============================================================
+       STATS ROW
+       ============================================================ */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .stat-label {
+      font-size: .68rem;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+    }
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: color .2s;
+    }
+    .stat-value.c-accent  { color: var(--accent); }
+    .stat-value.c-correct { color: var(--correct); }
+
+    /* ============================================================
+       PROGRESS BAR
+       ============================================================ */
+    .progress-wrap {
+      background: var(--surface-2);
+      height: 4px;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent), #00b8ff);
+      border-radius: 99px;
+      transform-origin: left;
+      transform: scaleX(1);
+    }
+    .progress-fill.low { background: linear-gradient(90deg, var(--wrong), #ff8c00); }
+
+    /* ============================================================
+       TEXT DISPLAY
+       ============================================================ */
+    .text-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 28px 24px;
+      cursor: text;
+    }
+    #display-text {
+      font-family: var(--font-mono);
+      font-size: 1.18rem;
+      line-height: 1.9;
+      letter-spacing: .02em;
+      user-select: none;
+      word-break: break-word;
+    }
+
+    /* Character states */
+    .char          { position: relative; }
+    .char.correct  { color: var(--correct); }
+    .char.wrong    { color: var(--wrong); background: var(--wrong-bg); border-radius: 2px; }
+    .char.pending  { color: var(--muted); }
+
+    /* Blinking cursor before the next character */
+    .char.cursor::before {
+      content: '';
+      position: absolute;
+      left: -1px; top: 3px; bottom: 3px;
+      width: 2px;
+      background: var(--accent);
+      border-radius: 2px;
+      animation: blink .85s step-end infinite;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ============================================================
+       TYPING INPUT
+       ============================================================ */
+    .input-wrap { position: relative; }
+    #typing-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 20px;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color var(--transition), background var(--transition),
+                  box-shadow var(--transition);
+      caret-color: var(--accent);
+    }
+    #typing-input::placeholder { color: var(--muted); font-size: .88rem; }
+    #typing-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    #typing-input:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ============================================================
+       RESTART BUTTON
+       ============================================================ */
+    .btn-restart {
+      align-self: center;
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 36px;
+      font-family: var(--font-ui);
+      font-size: .95rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .02em;
+      transition: transform .12s, box-shadow .12s;
+      box-shadow: 0 4px 20px rgba(0,229,160,.28);
+    }
+    .btn-restart:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,229,160,.4); }
+    .btn-restart:active { transform: none; }
+    [data-theme="light"] .btn-restart { box-shadow: 0 4px 20px rgba(0,102,255,.22); }
+
+    /* ============================================================
+       HINT
+       ============================================================ */
+    .hint { text-align: center; font-size: .74rem; color: var(--muted); }
+    .hint kbd {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+    }
+
+    /* ============================================================
+       RESULTS OVERLAY
+       ============================================================ */
+    .results-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.6);
+      backdrop-filter: blur(8px);
+      display: grid; place-items: center;
+      z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity .3s;
+    }
+    .results-overlay.visible { opacity: 1; pointer-events: all; }
+    .results-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px 48px;
+      max-width: 440px; width: 90%;
+      text-align: center;
+      box-shadow: 0 8px 40px rgba(0,0,0,.5);
+      transform: translateY(18px) scale(.97);
+      opacity: 0;
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .3s;
+    }
+    .results-overlay.visible .results-card { transform: none; opacity: 1; }
+
+    .results-title {
+      font-family: var(--font-ui);
+      font-size: 1.75rem; font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .results-sub { color: var(--muted); font-size: .82rem; margin-bottom: 28px; }
+
+    .new-record {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(251,191,36,.12);
+      color: var(--warn);
+      border-radius: 99px;
+      padding: 5px 14px;
+      font-size: .78rem; font-weight: 600;
+      margin-bottom: 18px;
+      opacity: 0; transition: opacity .4s .25s;
+    }
+    .new-record.show { opacity: 1; }
+
+    .results-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 14px; margin-bottom: 26px;
+    }
+    .result-item { background: var(--surface-2); border-radius: 12px; padding: 18px 10px; }
+    .result-item .val {
+      font-size: 2.3rem; font-weight: 700; line-height: 1;
+      color: var(--accent); font-variant-numeric: tabular-nums;
+    }
+    .result-item.hi .val { color: var(--warn); }
+    .result-item .lbl {
+      font-size: .68rem; text-transform: uppercase;
+      letter-spacing: .1em; color: var(--muted); margin-top: 6px;
+    }
+
+    .results-actions { display: flex; gap: 10px; justify-content: center; }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 10px; padding: 11px 22px;
+      font-family: var(--font-ui); font-size: .88rem; font-weight: 600;
+      cursor: pointer;
+      transition: border-color var(--transition), color var(--transition), transform .12s;
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+
+    /* ============================================================
+       ENTRANCE ANIMATIONS
+       ============================================================ */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .wrapper > * { animation: slideUp .4s cubic-bezier(.4,0,.2,1) both; }
+    .wrapper > *:nth-child(1) { animation-delay: .05s; }
+    .wrapper > *:nth-child(2) { animation-delay: .10s; }
+    .wrapper > *:nth-child(3) { animation-delay: .15s; }
+    .wrapper > *:nth-child(4) { animation-delay: .20s; }
+    .wrapper > *:nth-child(5) { animation-delay: .25s; }
+    .wrapper > *:nth-child(6) { animation-delay: .30s; }
+    .wrapper > *:nth-child(7) { animation-delay: .33s; }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 560px) {
+      .stat-value { font-size: 1.5rem; }
+      #display-text { font-size: 1rem; line-height: 1.75; }
+      .results-card { padding: 28px 22px; }
+      .result-item .val { font-size: 1.8rem; }
+      .text-panel { padding: 20px 18px; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">Type<span>Rush</span></div>
+    <div class="header-controls">
+      <button class="icon-btn" id="soundBtn" title="Toggle sound">&#128263;</button>
+      <button class="icon-btn active" id="themeBtn" title="Toggle theme">&#127769;</button>
+    </div>
+  </header>
+
+  <!-- HIGH SCORE -->
+  <div class="highscore-bar">
+    <span>&#127942;</span>
+    <span>Best: <strong id="best-wpm">&#8212;</strong></span>
+    <span class="hs-acc">Accuracy: <strong id="best-acc">&#8212;</strong></span>
+  </div>
+
+  <!-- LIVE STATS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-label">Time Left</span>
+      <span class="stat-value c-accent" id="timer-display">60</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">WPM</span>
+      <span class="stat-value" id="wpm-live">&#8212;</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Accuracy</span>
+      <span class="stat-value c-correct" id="acc-live">&#8212;</span>
+    </div>
+  </div>
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progressBar"></div>
+  </div>
+
+  <!-- TEXT DISPLAY -->
+  <div class="text-panel" id="textPanel">
+    <div id="display-text"></div>
+  </div>
+
+  <!-- TYPING INPUT -->
+  <div class="input-wrap">
+    <input
+      type="text"
+      id="typing-input"
+      placeholder="Click here and start typing to begin..."
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+    />
+  </div>
+
+  <!-- RESTART -->
+  <button class="btn-restart" id="restartBtn">&#8635; New Test</button>
+
+  <!-- HINT -->
+  <p class="hint">Press <kbd>Tab</kbd> then <kbd>Enter</kbd> to restart at any time</p>
+
+</div>
+
+
+<!-- RESULTS MODAL -->
+<div class="results-overlay" id="resultsOverlay" role="dialog" aria-modal="true">
+  <div class="results-card">
+    <div class="results-title">Test Complete &#127881;</div>
+    <div class="results-sub" id="results-sub">Here is how you did</div>
+    <div class="new-record" id="newRecordBadge">&#127942; New Personal Best!</div>
+    <div class="results-grid">
+      <div class="result-item">
+        <div class="val" id="res-wpm">0</div>
+        <div class="lbl">Words / Min</div>
+      </div>
+      <div class="result-item hi">
+        <div class="val" id="res-acc">0%</div>
+        <div class="lbl">Accuracy</div>
+      </div>
+      <div class="result-item">
+        <div class="val" id="res-correct">0</div>
+        <div class="lbl">Correct Chars</div>
+      </div>
+      <div class="result-item">
+        <div class="val" id="res-wrong">0</div>
+        <div class="lbl">Wrong Chars</div>
+      </div>
+    </div>
+    <div class="results-actions">
+      <button class="btn-outline" id="closeResultsBtn">&#10005; Close</button>
+      <button class="btn-restart" id="restartFromResults" style="padding:11px 28px">&#8635; Try Again</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ================================================================
+   PARAGRAPHS
+   ================================================================ */
+var PARAGRAPHS = [
+  "The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs. How vividly color blazes in the autumn forest, each leaf a brushstroke of red, amber, and gold against the crisp October sky.",
+  "Programming is the art of telling another human what one wants the computer to do. Great software is not built overnight; it is crafted through iteration, patience, and an obsessive attention to detail that borders on madness.",
+  "In a hole in the ground there lived a hobbit. Not a nasty, dirty, wet hole, filled with the ends of worms and an oozy smell, nor yet a dry, bare, sandy hole with nothing in it to sit down on or to eat.",
+  "The universe is under no obligation to make sense to you. Space is big. You just will not believe how mind-bogglingly big it is. You may think it is a long way down the road to the pharmacy, but that is just peanuts to space.",
+  "Keyboards are the musical instruments of the modern age. Every keystroke is a note, every word a melody, and every paragraph a symphony of thought translated from mind to machine at breathtaking speed.",
+  "To improve is to change; to be perfect is to change often. Success is not final, failure is not fatal: it is the courage to continue that counts. The secret of getting ahead is getting started right now.",
+  "Coffee is a language in itself. The aroma rising from a freshly brewed cup is the morning world's greeting card, a promise that the day has potential, that ideas will flow and deadlines might just be met.",
+  "Mountains do not rise without earthquakes. Every great achievement in human history was preceded by struggle, doubt, and countless invisible failures that were simply stepping stones on the path to something magnificent.",
+  "The internet is the world's largest library. It's just that all the books are on the floor. Finding real knowledge requires discipline, curiosity, and an unrelenting desire to push past the noise toward understanding.",
+  "Science is not only a discipline of reason but also one of romance and passion. It fills you with wonder about our enormous universe, our tiny place in it, and the remarkable fact that we can understand any of it.",
+  "Typing fast is a superpower in the digital age. Every word per minute you gain is time reclaimed from the keyboard and reinvested in thinking, creating, and building things that matter in the grand story of your life.",
+  "Design is not just what it looks like and feels like. Design is how it works. The details make the design. Everything is designed, but few things are designed well with true intention and genuine care for the person using it.",
+];
+
+/* ================================================================
+   STATE
+   All mutable test state lives here. Reset on every new test.
+   ================================================================ */
+var state = {
+  paragraph:    '',    // active text to type
+  chars:        [],    // [{expected: char, el: spanElement}, ...]
+  typed:        '',    // current value of the input
+  timerHandle:  null,  // setInterval id
+  timeLeft:     60,    // seconds remaining
+  started:      false, // true after first keystroke
+  finished:     false, // true after test ends
+  soundOn:      false, // sound toggle
+  prevLen:      0,     // input length on previous render (for sound gating)
+};
+
+/* ================================================================
+   DOM REFS
+   ================================================================ */
+var displayText    = document.getElementById('display-text');
+var typingInput    = document.getElementById('typing-input');
+var timerDisplay   = document.getElementById('timer-display');
+var wpmLive        = document.getElementById('wpm-live');
+var accLive        = document.getElementById('acc-live');
+var progressBar    = document.getElementById('progressBar');
+var restartBtn     = document.getElementById('restartBtn');
+var soundBtn       = document.getElementById('soundBtn');
+var themeBtn       = document.getElementById('themeBtn');
+var textPanel      = document.getElementById('textPanel');
+var resultsOverlay = document.getElementById('resultsOverlay');
+var newRecordBadge = document.getElementById('newRecordBadge');
+var bestWpmEl      = document.getElementById('best-wpm');
+var bestAccEl      = document.getElementById('best-acc');
+
+/* ================================================================
+   AUDIO  (Web Audio API — zero external dependencies)
+   ================================================================ */
+var audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioCtx;
+}
+
+function playSound(type) {
+  if (!state.soundOn) return;
+  try {
+    var ctx  = getAudio();
+    var osc  = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'correct') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.04);
+      gain.gain.setValueAtTime(0.07, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+    } else {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(110, ctx.currentTime);
+      gain.gain.setValueAtTime(0.09, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+    }
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.12);
+  } catch(e) { /* audio is optional */ }
+}
+
+/* ================================================================
+   PARAGRAPH HELPERS
+   ================================================================ */
+
+function randomParagraph() {
+  var pool = PARAGRAPHS.filter(function(p) { return p !== state.paragraph; });
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/* Build one <span class="char pending"> per character */
+function buildSpans(text) {
+  state.chars = [];
+  displayText.innerHTML = '';
+  for (var i = 0; i < text.length; i++) {
+    var span = document.createElement('span');
+    span.className = 'char pending';
+    span.textContent = text[i];
+    displayText.appendChild(span);
+    state.chars.push({ expected: text[i], el: span });
+  }
+  // Show cursor on first character
+  if (state.chars.length > 0) {
+    state.chars[0].el.className = 'char pending cursor';
+  }
+}
+
+/* ================================================================
+   INIT / RESET
+   ================================================================ */
+function initTest() {
+  // Kill any running timer
+  if (state.timerHandle) {
+    clearInterval(state.timerHandle);
+    state.timerHandle = null;
+  }
+
+  // Reset state
+  state.paragraph = randomParagraph();
+  state.typed     = '';
+  state.started   = false;
+  state.finished  = false;
+  state.timeLeft  = 60;
+  state.prevLen   = 0;
+
+  // Rebuild display
+  buildSpans(state.paragraph);
+
+  // Reset input
+  typingInput.value    = '';
+  typingInput.disabled = false;
+
+  // Reset stats
+  timerDisplay.textContent  = '60';
+  timerDisplay.style.color  = '';
+  wpmLive.textContent       = '\u2014';
+  accLive.textContent       = '\u2014';
+  wpmLive.style.color       = '';
+  accLive.style.color       = '';
+
+  // Reset progress bar (remove transition first for instant snap)
+  progressBar.style.transition = 'none';
+  progressBar.style.transform  = 'scaleX(1)';
+  progressBar.classList.remove('low');
+  // Restore smooth transition on next paint
+  requestAnimationFrame(function() {
+    progressBar.style.transition = 'transform 1s linear';
+  });
+
+  hideResults();
+  loadHighScore();
+  typingInput.focus();
+}
+
+/* ================================================================
+   TIMER
+   ================================================================ */
+function startTimer() {
+  state.started = true;
+
+  state.timerHandle = setInterval(function() {
+    state.timeLeft--;
+    timerDisplay.textContent = state.timeLeft;
+
+    // Warn colour below 10 s
+    if (state.timeLeft <= 10) {
+      timerDisplay.style.color = 'var(--wrong)';
+      progressBar.classList.add('low');
+    }
+
+    // Shrink bar
+    progressBar.style.transform = 'scaleX(' + (state.timeLeft / 60) + ')';
+
+    // Refresh live stats
+    calcStats();
+
+    // Time's up
+    if (state.timeLeft <= 0) {
+      endTest();
+    }
+  }, 1000);
+}
+
+/* ================================================================
+   INPUT HANDLER
+   ================================================================ */
+
+// Block Enter key and Tab key inside input
+typingInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault(); // never allow Enter
+  }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    restartBtn.focus(); // Tab moves focus to restart button
+  }
+});
+
+// Handle every character typed
+typingInput.addEventListener('input', function() {
+  if (state.finished) {
+    // Lock input after test ends
+    typingInput.value = state.typed;
+    return;
+  }
+
+  var raw = typingInput.value;
+
+  // Remove any accidental newlines (mobile keyboards)
+  if (raw.indexOf('\n') !== -1) {
+    raw = raw.replace(/\n/g, '');
+    typingInput.value = raw;
+  }
+
+  // Hard clamp — can't type past end of paragraph
+  if (raw.length > state.paragraph.length) {
+    raw = raw.slice(0, state.paragraph.length);
+    typingInput.value = raw;
+  }
+
+  state.typed = raw;
+
+  // Start timer on very first character
+  if (!state.started && raw.length > 0) {
+    startTimer();
+  }
+
+  // Highlight characters
+  renderChars();
+
+  // Update live WPM / accuracy
+  calcStats();
+
+  // End test when full paragraph is typed
+  if (raw.length >= state.paragraph.length) {
+    endTest();
+  }
+});
+
+/* ================================================================
+   RENDER CHARACTER HIGHLIGHTS
+   One clean function. No duplicates, no overrides.
+   ================================================================ */
+function renderChars() {
+  var typed  = state.typed;
+  var isNew  = typed.length > state.prevLen; // user added (not deleted) a char
+  var newIdx = typed.length - 1;
+
+  for (var i = 0; i < state.chars.length; i++) {
+    var charObj = state.chars[i];
+    var el = charObj.el;
+    var cls = 'char ';
+
+    if (i < typed.length) {
+      cls += (typed[i] === charObj.expected) ? 'correct' : 'wrong';
+    } else if (i === typed.length) {
+      cls += 'pending cursor';
+    } else {
+      cls += 'pending';
+    }
+    el.className = cls;
+  }
+
+  // Play sound only when a new character was added (skip on deletion)
+  if (isNew && newIdx >= 0 && newIdx < state.chars.length) {
+    var correct = (typed[newIdx] === state.chars[newIdx].expected);
+    playSound(correct ? 'correct' : 'wrong');
+  }
+
+  state.prevLen = typed.length;
+}
+
+/* ================================================================
+   STATS CALCULATION
+   ================================================================ */
+function calcStats() {
+  if (state.typed.length === 0) return;
+
+  var elapsed = Math.max(1, 60 - state.timeLeft); // seconds used so far
+  var correct = 0;
+
+  for (var i = 0; i < state.typed.length; i++) {
+    if (state.chars[i] && state.typed[i] === state.chars[i].expected) {
+      correct++;
+    }
+  }
+
+  // WPM: (correct chars / 5) per minute elapsed
+  var wpm = Math.round((correct / 5) / (elapsed / 60));
+
+  // Accuracy %
+  var acc = Math.round((correct / state.typed.length) * 100);
+
+  wpmLive.textContent = wpm;
+  accLive.textContent = acc + '%';
+
+  // Colour-code accuracy
+  accLive.style.color = acc >= 95 ? 'var(--correct)' : acc < 75 ? 'var(--wrong)' : '';
+}
+
+/* ================================================================
+   END TEST
+   ================================================================ */
+function endTest() {
+  if (state.finished) return; // guard
+  state.finished = true;
+
+  clearInterval(state.timerHandle);
+  typingInput.disabled = true;
+
+  var totalSec = Math.max(1, 60 - state.timeLeft);
+  var correct  = 0;
+  var wrong    = 0;
+
+  for (var i = 0; i < state.typed.length; i++) {
+    if (state.chars[i] && state.typed[i] === state.chars[i].expected) {
+      correct++;
+    } else {
+      wrong++;
+    }
+  }
+
+  var wpm = Math.round((correct / 5) / (totalSec / 60));
+  var acc = state.typed.length > 0 ? Math.round((correct / state.typed.length) * 100) : 0;
+
+  var isNew = saveHighScore(wpm, acc);
+
+  document.getElementById('res-wpm').textContent     = wpm;
+  document.getElementById('res-acc').textContent     = acc + '%';
+  document.getElementById('res-correct').textContent = correct;
+  document.getElementById('res-wrong').textContent   = wrong;
+
+  if (isNew) {
+    newRecordBadge.classList.add('show');
+    document.getElementById('results-sub').textContent = 'You beat your personal best!';
+  } else {
+    newRecordBadge.classList.remove('show');
+    document.getElementById('results-sub').textContent = 'Here is how you did';
+  }
+
+  showResults();
+}
+
+/* ================================================================
+   RESULTS MODAL
+   ================================================================ */
+function showResults() { resultsOverlay.classList.add('visible'); }
+function hideResults()  { resultsOverlay.classList.remove('visible'); }
+
+/* ================================================================
+   HIGH SCORE  (localStorage)
+   ================================================================ */
+function loadHighScore() {
+  try {
+    var best = JSON.parse(localStorage.getItem('typerush_best') || 'null');
+    if (best) {
+      bestWpmEl.textContent = best.wpm + ' WPM';
+      bestAccEl.textContent = best.acc + '%';
+    } else {
+      bestWpmEl.innerHTML = '&mdash;';
+      bestAccEl.innerHTML = '&mdash;';
+    }
+  } catch(e) {}
+}
+
+function saveHighScore(wpm, acc) {
+  try {
+    var best  = JSON.parse(localStorage.getItem('typerush_best') || 'null');
+    var isNew = !best || wpm > best.wpm;
+    if (isNew) {
+      localStorage.setItem('typerush_best', JSON.stringify({ wpm: wpm, acc: acc }));
+      loadHighScore();
+    }
+    return isNew;
+  } catch(e) { return false; }
+}
+
+/* ================================================================
+   BUTTON CONTROLS
+   ================================================================ */
+
+// Clicking the text panel focuses the input
+textPanel.addEventListener('click', function() { typingInput.focus(); });
+
+// Restart
+restartBtn.addEventListener('click', initTest);
+document.getElementById('restartFromResults').addEventListener('click', initTest);
+document.getElementById('closeResultsBtn').addEventListener('click', hideResults);
+
+// Enter on focused restart button triggers restart
+restartBtn.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') { e.preventDefault(); initTest(); }
+});
+
+// Clicking the backdrop closes results
+resultsOverlay.addEventListener('click', function(e) {
+  if (e.target === resultsOverlay) hideResults();
+});
+
+// Sound toggle
+soundBtn.addEventListener('click', function() {
+  state.soundOn = !state.soundOn;
+  soundBtn.innerHTML = state.soundOn ? '&#128266;' : '&#128263;';
+  soundBtn.classList.toggle('active', state.soundOn);
+  if (state.soundOn) getAudio(); // unlock AudioContext on user gesture
+});
+
+// Theme toggle
+themeBtn.addEventListener('click', function() {
+  var cur  = document.documentElement.getAttribute('data-theme');
+  var next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  themeBtn.innerHTML = next === 'dark' ? '&#127769;' : '&#9728;&#65039;';
+  themeBtn.classList.toggle('active', next === 'dark');
+  try { localStorage.setItem('typerush_theme', next); } catch(e) {}
+});
+
+/* ================================================================
+   THEME PERSISTENCE
+   ================================================================ */
+(function() {
+  try {
+    var saved = localStorage.getItem('typerush_theme');
+    if (saved) {
+      document.documentElement.setAttribute('data-theme', saved);
+      themeBtn.innerHTML = saved === 'dark' ? '&#127769;' : '&#9728;&#65039;';
+      themeBtn.classList.toggle('active', saved === 'dark');
+    }
+  } catch(e) {}
+})();
+
+/* ================================================================
+   BOOT
+   ================================================================ */
+initTest();
+</script>
+</body>
+</html>
